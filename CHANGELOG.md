@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.19.1
 
 - Add Ukrainian (`uk` and `uk-UA`) to the language picker, Designer, visibility editor and widget translations. Thanks to @TetianaKolpakova for [PR #68](https://github.com/rkotulan/ha-wall-clock-card/pull/68).
 
