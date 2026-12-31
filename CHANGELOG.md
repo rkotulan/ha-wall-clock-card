@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add Ukrainian (`uk` and `uk-UA`) to the language picker, Designer, visibility editor and widget translations. Thanks to @TetianaKolpakova for [PR #68](https://github.com/rkotulan/ha-wall-clock-card/pull/68).
+
 ## 3.19.0
 
 - Show or hide individual widgets, sensors and action buttons based on Home Assistant entity states (#71). Visible items keep their configured order and close gaps automatically.

@@ -121,6 +121,11 @@ try {
     inspector.hass={...inspector.hass,locale:{language:'cs'}};
     await frame();
     assert(editor().querySelector('strong').textContent.trim()==='Viditelnost','Czech editor');
+    inspector.hass={...inspector.hass,locale:{language:'uk-UA'}};
+    await frame();
+    assert(editor().querySelector('strong').textContent.trim()==='Видимість','Ukrainian editor');
+    assert(editor().querySelector('.add').textContent.trim()==='Додати умову','Ukrainian add button');
+    assert(editor().querySelector('[role=status]').textContent.trim()==='Умови виконано','Ukrainian live status');
     config.layout.format='vertical-2-1';
     widgets[0].orientation='horizontal';
     sync();
