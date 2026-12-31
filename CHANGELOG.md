@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.19.0
+
+- Show or hide individual widgets, sensors and action buttons based on Home Assistant entity states (#71). Visible items keep their configured order and close gaps automatically.
+- Build state, numeric and nested AND, OR and NOT conditions in the Czech or English Designer. Check the live result before leaving the editor.
+- See [Conditional visibility](docs/configuration.md#conditional-visibility) for YAML examples and the supported conditions. This release starts evaluating previously ignored widget `visibility` lists.
+
 ## 3.18.2
 
 - Fix Action Bar service buttons using Home Assistant's `perform-action` format, including alarm snooze, dismiss and light actions (#70).

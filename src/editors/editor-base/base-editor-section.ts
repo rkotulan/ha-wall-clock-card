@@ -36,6 +36,7 @@ export abstract class BaseEditorSection extends LitElement implements EditorSect
     @property({ type: Object }) hass!: HomeAssistant;
     @property({ type: Object }) config!: WallClockConfig;
     @property({attribute: false}) editorSessionKey?: string;
+    @property({attribute: false}) visibilityContext?: string;
     /** Logical inspector tab rendered by section-aware widget editors. */
     @property({type: String}) section: EditorSection = 'all';
 

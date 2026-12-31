@@ -26,6 +26,9 @@ export interface WeatherControllerConfig {
  */
 export class WeatherController extends BaseController {
     private updateTimer?: number;
+    private connected = false;
+    private lastFetchAt = 0;
+    private subscriptionRevision = 0;
 
     // Reactive properties for weather data
     private _weatherData?: WeatherData;
@@ -53,7 +56,7 @@ export class WeatherController extends BaseController {
 
     // Implementation of abstract methods from BaseController
     protected onHostConnected(): void {
-
+        this.connected = true;
         // Watch the signal if provider is available
         this._messenger.subscribe(ForceUpdateWeatherMessage, this._forceUpdateWeatherHandler);
 
@@ -62,11 +65,25 @@ export class WeatherController extends BaseController {
             // Set up interval to update weather data
             this.setupUpdateInterval();
 
-            this.fetchWeatherDataAsync();
+            // A visibility toggle can reconnect the same widget many times
+            // within the minimum polling interval. Restore push updates only.
+            if (this._weatherData && !this._weatherError && Date.now() - this.lastFetchAt < 60_000) {
+                this._messenger.publish(new WeatherMessage(this._weatherData.current?.conditionUnified ?? Weather.All));
+                const provider = getWeatherProvider(this.config.weatherProvider || 'openweathermap');
+                if (provider?.subscribeForecastAsync) {
+                    if (this._hass) provider.setHass?.(this._hass);
+                    void this.setupForecastSubscriptionAsync(provider, this.buildProviderConfig(provider))
+                        .catch(error => this.logger.warn('Failed to resume forecast subscription', error));
+                }
+            } else if (!this._weatherLoading) {
+                void this.fetchWeatherDataAsync();
+            }
         }
     }
 
     protected onHostDisconnected(): void {
+        this.connected = false;
+        this._weatherRefreshPending = false;
         // Unsubscribe from the message using our stored handler
         this._messenger.unsubscribe(ForceUpdateWeatherMessage, this._forceUpdateWeatherHandler);
 
@@ -80,6 +97,7 @@ export class WeatherController extends BaseController {
     }
 
     private teardownForecastSubscription(): void {
+        this.subscriptionRevision++;
         if (this._forecastUnsubscribe) {
             try {
                 this._forecastUnsubscribe();
@@ -208,10 +226,11 @@ export class WeatherController extends BaseController {
 
         this.teardownForecastSubscription();
 
+        const revision = this.subscriptionRevision;
         const unsubscribe = await provider.subscribeForecastAsync(
             weatherConfig,
             (forecast, forecastType?: WeatherForecastType) => {
-                if (this._weatherData) {
+                if (revision === this.subscriptionRevision && this._weatherData) {
                     this.logger.debug(`Received pushed forecast update (${forecast.length} periods)`);
                     this._weatherData = {
                         ...this._weatherData,
@@ -223,7 +242,9 @@ export class WeatherController extends BaseController {
             }
         );
 
-        if (unsubscribe) {
+        if (revision !== this.subscriptionRevision) {
+            unsubscribe?.();
+        } else if (unsubscribe) {
             this._forecastUnsubscribe = unsubscribe;
             this._subscribedForecastKey = subscriptionKey;
         }
@@ -336,6 +357,8 @@ export class WeatherController extends BaseController {
 
             // Fetch weather data from the provider
             this._weatherData = await provider.fetchWeatherAsync(weatherConfig);
+            this.lastFetchAt = Date.now();
+            if (!this.connected) return;
             if(this._weatherData) {
                 Messenger.getInstance().publish(new WeatherMessage(this._weatherData.current?.conditionUnified ?? Weather.All));
             }

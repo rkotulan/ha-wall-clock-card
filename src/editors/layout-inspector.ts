@@ -18,12 +18,14 @@ import {widgetHasEditorSection, WidgetSettingsTab} from './widget-settings-secti
 import {getEditorSessionState, setEditorSessionState} from './editor-session-state';
 import {InspectorScrollController} from './inspector-scroll-controller';
 import './layout-editor';
+import './visibility-editor';
 import '../components/background-image/background-editor';
 
 type EditorElement = HTMLElement & {
     hass?: HomeAssistant;
     config?: unknown;
     editorSessionKey?: string;
+    visibilityContext?: string;
     section?: WidgetSettingsTab | 'all';
 };
 type CardSettingsTab = 'general' | 'spacing' | 'background';
@@ -661,6 +663,7 @@ export class WccLayoutInspector extends LitElement {
             const editor = this.getEditor(plugin.editorTag);
             editor.hass = this.hass;
             editor.editorSessionKey = this.editorSessionKey;
+            editor.visibilityContext = widget.id ?? `${zone}:${located.index}`;
             editor.config = toEditorConfig(widget);
             editor.section = this.activeTab;
             featureEditor = editor;
@@ -762,19 +765,23 @@ export class WccLayoutInspector extends LitElement {
                             <div class="feature-editor">${featureEditor}</div>
                         </section>
                     ` : ''}
-                    ${exclusive || !hasFeatureSection ? html`<section class="section-card">
+                    ${exclusive ? html`<section class="section-card">
                         <div class="section-title">${this.t('ui.behavior', 'Behavior')}</div>
                         <div class="settings-list">
-                        ${exclusive ? html`
                             <ha-row-selector .hass=${this.hass} .selector=${{number: {mode: 'box'}}}
                                     .value=${widget.priority ?? 0} .label=${this.t('inspector.display_priority', 'Display priority')}
                                     .helper=${this.t('inspector.priority_help', 'Higher active value wins in this exclusive zone')}
                                     @value-changed=${(ev: CustomEvent) =>
                                         this.updateWidgetField('priority', ev.detail.value === 0 ? undefined : ev.detail.value)}>
                             </ha-row-selector>
-                        ` : html`<p class="hint">${this.t('inspector.no_behavior', 'This widget has no additional behavior settings.')}</p>`}
                         </div>
                     </section>` : ''}
+                    <section class="section-card">
+                        <wcc-visibility-editor .hass=${this.hass} .rules=${widget.visibility}
+                            .contextKey=${widget.id ?? `${zone}:${located.index}`}
+                            @visibility-changed=${(ev: CustomEvent) => this.updateWidgetField('visibility', ev.detail.value)}>
+                        </wcc-visibility-editor>
+                    </section>
                 ` : ''}
             </div>
         `;

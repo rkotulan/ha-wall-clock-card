@@ -181,6 +181,32 @@
     "separator": "Oddělovač"
   },
   "editor": {
+    "visibility": {
+      "discard": "Zahodit rozpracované změny",
+      "draft": "Neúplná podmínka. Změny viditelnosti se uloží až po dokončení všech podmínek.",
+      "invalid_bounds": "Zadejte alespoň jednu mez. Dolní mez musí být menší než horní.",
+      "title": "Viditelnost",
+      "help": "Zobrazit při splnění všech podmínek. Bez podmínek se položka zobrazí vždy.",
+      "match": "Podmínky splněny",
+      "miss": "Podmínky nesplněny",
+      "condition": "Podmínka",
+      "state": "Stav je",
+      "state_not": "Stav není",
+      "numeric": "Číselná hodnota",
+      "and": "Všechny podmínky (AND)",
+      "or": "Alespoň jedna podmínka (OR)",
+      "not": "Alespoň jedna podmínka neplatí (NOT)",
+      "entity": "Entita",
+      "raw": "Stav bez překladu (např. on)",
+      "add_state": "Přidat stav",
+      "remove_state": "Odebrat stav",
+      "above": "Větší než",
+      "below": "Menší než",
+      "bounds": "Zadejte jednu nebo obě meze. Hodnota přesně na mezi podmínku nesplní.",
+      "add": "Přidat podmínku",
+      "remove": "Odebrat podmínku",
+      "unsupported": "Pro uložení změn odeberte nebo nahraďte tuto nepodporovanou podmínku"
+    },
     "format": {
       "hour_format": "Formát hodin", "hour_display": "Zobrazení hodin", "minute_display": "Zobrazení minut",
       "second_display": "Zobrazení sekund", "hour_12": "12hodinový", "hour_24": "24hodinový",

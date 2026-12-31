@@ -240,6 +240,32 @@
     "separator": "Separator"
   },
   "editor": {
+    "visibility": {
+      "discard": "Discard unfinished changes",
+      "draft": "Incomplete condition. Changes here will be saved once all conditions are complete.",
+      "invalid_bounds": "Enter a limit. If both are set, Above must be less than Below.",
+      "title": "Visibility",
+      "help": "Show when all conditions match. Leave empty to always show.",
+      "match": "Conditions met",
+      "miss": "Conditions not met",
+      "condition": "Condition",
+      "state": "State equals",
+      "state_not": "State differs from",
+      "numeric": "Numeric state",
+      "and": "All conditions (AND)",
+      "or": "Any condition (OR)",
+      "not": "At least one condition is false (NOT)",
+      "entity": "Entity",
+      "raw": "Raw state (e.g. on)",
+      "add_state": "Add state",
+      "remove_state": "Remove state",
+      "above": "Above",
+      "below": "Below",
+      "bounds": "Set one or both limits. Exact boundary values are excluded.",
+      "add": "Add condition",
+      "remove": "Remove condition",
+      "unsupported": "Remove or replace this unsupported condition to save changes"
+    },
     "format": {
       "hour_format": "Hour format", "hour_display": "Hour display", "minute_display": "Minute display",
       "second_display": "Second display", "hour_12": "12-hour", "hour_24": "24-hour",

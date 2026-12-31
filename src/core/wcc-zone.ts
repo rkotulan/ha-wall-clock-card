@@ -1,5 +1,6 @@
 import {css, html, LitElement, PropertyValues, TemplateResult} from 'lit';
 import {customElement, property, state} from 'lit/decorators.js';
+import {repeat} from 'lit/directives/repeat.js';
 import {createLogger} from '../utils/logger/logger';
 import {BottomBarRequestUpdateMessage, Messenger} from '../utils';
 import {defaultZoneAlignment, ZoneConfig, ZoneId} from './layout-types';
@@ -196,7 +197,7 @@ export class WccZone extends LitElement {
         if (this.isExclusive) {
             return html`
                 <div class="exclusive" style="${padding} ${offsetY}">
-                    ${this.widgets.map(widget => html`
+                    ${repeat(this.widgets, widget => widget, widget => html`
                         <div class="item
                                     ${widget === this.activeWidget ? 'active' : ''}
                                     ${widget === this.previousWidget ? 'previous' : ''}">
@@ -214,7 +215,7 @@ export class WccZone extends LitElement {
         const alignStyle = direction === 'column' ? `align-items: ${align};` : `justify-content: ${align};`;
         return html`
             <div class="stack ${direction}" style="${gap} ${padding} ${offsetY} ${alignStyle} ${direction === 'row' ? `align-items: ${crossAlign};` : ''}">
-                ${this.widgets}
+                ${repeat(this.widgets, widget => widget, widget => widget)}
             </div>
         `;
     }

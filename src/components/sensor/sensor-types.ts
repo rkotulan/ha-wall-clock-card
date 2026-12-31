@@ -1,3 +1,5 @@
+import type {WidgetCondition} from '../../core/layout-types';
+
 export type SensorColorOperator = '<' | '<=' | '>' | '>=' | '=' | '!=';
 
 export interface SensorColorRule {
@@ -10,6 +12,7 @@ export interface SensorColorRule {
 
 export interface SensorConfig {
     entity: string;
+    visibility?: WidgetCondition[];
     /** Custom label; unset falls back to the entity's friendly_name, '' hides the label. */
     label?: string;
     /** Custom icon; unset follows Home Assistant's entity/device-class icon. */

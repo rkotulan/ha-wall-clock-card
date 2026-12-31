@@ -51,6 +51,88 @@ shown on **Behavior** only in exclusive zones where widgets compete for visibili
 Per-action icons and colors remain with the action itself so each action can be
 configured as one unit.
 
+## Conditional visibility
+
+Since 3.19.0, select a widget and open **Behavior → Visibility**. For one sensor
+or action button, expand the item on **Content** and find **Visibility** below
+its appearance settings. Select **Add condition**, choose an entity and enter
+its raw state or numeric limits. The editor shows whether the conditions match
+the current Home Assistant states. Incomplete edits stay local until the list is
+valid. Remove the last condition to restore unconditional visibility.
+
+The following configuration shows a clean dishwasher, a temperature outside
+the 5–30 range and a fireplace switch while it is on. The whole sensor list is
+conditional on the panel being enabled. Replace the entity IDs and state names
+with values from **Developer Tools → States**.
+
+```yaml
+type: custom:wall-clock-card
+layout:
+  zones:
+    top-left:
+      direction: column
+      widgets:
+        - type: sensors
+          orientation: vertical
+          visibility:
+            - condition: state
+              entity: input_boolean.panel_enabled
+              state: "on"
+          sensors:
+            - entity: sensor.dishwasher
+              label: Dishwasher
+              visibility:
+                - condition: state
+                  entity: sensor.dishwasher
+                  state: clean
+            - entity: sensor.temperature
+              label: Temperature
+              visibility:
+                - condition: or
+                  conditions:
+                    - condition: numeric_state
+                      entity: sensor.temperature
+                      below: 5
+                    - condition: numeric_state
+                      entity: sensor.temperature
+                      above: 30
+        - type: action-bar
+          actions:
+            - actionId: switch-toggle
+              title: Fireplace
+              icon: mdi:fireplace
+              entity_id: switch.fireplace
+              visibility:
+                - condition: state
+                  entity: switch.fireplace
+                  state: "on"
+```
+
+Each `visibility` list requires all top-level conditions to match. A widget and
+its individual items can depend on different entities. Both levels must match
+for an item to appear. The supported subset of [Home Assistant dashboard
+conditions](https://www.home-assistant.io/dashboards/conditional/) includes
+
+- `condition: state` with `state` for an exact match or `state_not` for exclusion.
+  Both accept one value or a list, such as `state_not: [unknown, unavailable]`.
+  Quote `"on"` and `"off"` in YAML. The editor writes the standard `state_not`
+  field. The alias `condition: state_not` with `state` is also accepted.
+- `condition: numeric_state` with literal `above`, `below` or both. The bounds
+  are exclusive. Use raw numbers without units.
+- `condition: and`, `or` and `not` with a nested `conditions` list. AND requires
+  every child, OR requires at least one, and NOT requires at least one child
+  to be false. Missing entities and nonnumeric readings in numeric comparisons
+  are indeterminate, so negating them alone does not produce a match.
+
+Hidden items leave no gaps. Visible items keep configuration order in either
+orientation. When every item is hidden, the widget leaves the zone. In exclusive
+zones, priority applies only to visible, active widgets. Visibility only controls
+display and does not change Home Assistant permissions.
+
+**Upgrading from 3.18 or earlier** — the card now evaluates previously ignored
+widget `visibility` lists. Unsupported conditions such as `time` or `user` cannot
+match. Remove or replace them in the Designer if a widget disappears.
+
 ## 3.0 YAML structure
 
 ```yaml

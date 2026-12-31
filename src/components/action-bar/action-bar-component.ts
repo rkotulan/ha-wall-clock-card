@@ -1,4 +1,5 @@
 import { html, css, PropertyValues } from 'lit';
+import {repeat} from 'lit/directives/repeat.js';
 import { customElement, property, state } from 'lit/decorators.js';
 import {
     ActiveComponentChangedMessage,
@@ -303,6 +304,10 @@ export class ActionBarComponent extends BottomBarComponent {
         const padding = this.config.padding?.trim()
             || (buttonBackgroundClass ? '16px 16px 4px' : '16px');
         const titleSize = this.config.titleSize?.trim() || '18px';
+        // Conditional buttons can shift during a gesture. Use their source
+        // identity then, and retain positional DOM reuse for static lists
+        // when Designer clones the configuration on appearance edits.
+        const conditional = this.config.actions.some(action => action.visibility?.length);
 
         this.logger.debug(`Rendering action bar - ButtonSize: ${buttonSize}`);
 
@@ -316,7 +321,8 @@ export class ActionBarComponent extends BottomBarComponent {
                        --action-columns: ${columns ?? 1};
                        --action-bar-padding: ${padding};
                        --action-title-size: ${titleSize};">
-                ${this.config.actions.map(action => this.renderActionButton(action))}
+                ${repeat(this.config.actions, (action, index) => conditional ? action : index,
+                    action => this.renderActionButton(action))}
             </div>
         `;
     }

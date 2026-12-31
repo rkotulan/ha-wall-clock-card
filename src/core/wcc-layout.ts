@@ -21,6 +21,7 @@ import {
     resolveLayoutVisualPreset,
 } from './layout-format';
 import './wcc-zone';
+import {visibleWidget} from './visibility';
 
 interface ZoneEntry {
     zoneId: ZoneId;
@@ -43,6 +44,7 @@ export class WccLayout extends LitElement {
     @property({attribute: false}) appearance: AppearanceConfig = {};
 
     private zoneEntries: ZoneEntry[] = [];
+    private visibilityStates = new Map<string, string | undefined>();
     private widgetCache: Map<string, WidgetElement> = new Map();
     private logger = createLogger('wcc-layout');
 
@@ -247,17 +249,26 @@ export class WccLayout extends LitElement {
     `;
 
     willUpdate(changedProperties: PropertyValues): void {
-        if (changedProperties.has('layout')) {
-            this.rebuildZones();
-        }
-        if (changedProperties.has('hass') || changedProperties.has('appearance')) {
+        const layoutChanged = changedProperties.has('layout');
+        const visibilityChanged = changedProperties.has('hass') && [...this.visibilityStates].some(
+            ([id, state]) => this.hass?.states?.[id]?.state !== state,
+        );
+        if (layoutChanged || visibilityChanged) {
+            this.rebuildZones(layoutChanged);
+        } else if (changedProperties.has('hass') || changedProperties.has('appearance')) {
             this.forwardToWidgets();
         }
     }
 
     /** (Re)builds zone entries, reusing widget elements whose id + type match. */
-    private rebuildZones(): void {
+    private rebuildZones(layoutChanged: boolean): void {
         const registry = WidgetRegistry.getInstance();
+        this.visibilityStates.clear();
+        const readState = (id: string) => {
+            const state = this.hass?.states?.[id]?.state;
+            this.visibilityStates.set(id, state);
+            return state;
+        };
         const newCache: Map<string, WidgetElement> = new Map();
         this.zoneEntries = [];
 
@@ -267,13 +278,20 @@ export class WccLayout extends LitElement {
                 continue;
             }
             const widgets: WidgetElement[] = [];
-            zoneConfig.widgets.forEach((widgetConfig, index) => {
+            zoneConfig.widgets.forEach((source, index) => {
                 // The zone is part of the cache key on purpose: moving a widget
                 // to another zone recreates its element. Reusing one element
                 // across two zones makes the old zone's Lit part remove the node
                 // from the new zone during cleanup (stale-owner artifact).
-                const key = `${zoneId}:${widgetConfig.id ?? `${index}:${widgetConfig.type}`}`;
+                const key = `${zoneId}:${source.id ?? `${index}:${source.type}`}`;
                 let element = this.widgetCache.get(key);
+                const widgetConfig = visibleWidget(source, readState, layoutChanged ? undefined : element?.config);
+                if (!widgetConfig) {
+                    // Detach hidden widgets to stop polling, but retain their state
+                    // across visibility changes until the source layout is edited.
+                    if (element && !layoutChanged) newCache.set(key, element);
+                    return;
+                }
                 if (element && element.config?.type === widgetConfig.type) {
                     element.config = widgetConfig;
                 } else {
@@ -301,10 +319,10 @@ export class WccLayout extends LitElement {
     }
 
     private forwardToWidgets(): void {
-        for (const element of this.widgetCache.values()) {
-            element.appearance = this.appearance;
-            if (this.hass) {
-                element.hass = this.hass;
+        for (const entry of this.zoneEntries) {
+            for (const element of entry.widgets) {
+                element.appearance = this.appearance;
+                if (this.hass) element.hass = this.hass;
             }
         }
     }

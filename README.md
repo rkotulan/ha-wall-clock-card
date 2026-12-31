@@ -15,6 +15,7 @@ split-panel layouts.
 - Multiple instances of most widgets; transportation remains a singleton.
 - Card, zone and per-widget inspectors organized into Content, Appearance and Behavior.
 - Clock/date formatting, responsive sensors, configurable separators and action grids.
+- [Conditional visibility](docs/configuration.md#conditional-visibility) for widgets, sensors and action buttons.
 - Home Assistant and OpenWeatherMap weather providers.
 - Horizontal or vertical current weather and forecast presentation.
 - Calendar agenda with multiple calendars, event styling and an event-detail dialog.

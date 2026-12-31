@@ -15,6 +15,7 @@ import '../components/ha-selector';
 import {Messenger, WeatherMessage} from '../utils';
 import {WallClockConfig, Size} from './types';
 import {AppearanceConfig, LayoutConfig, WallClockConfigV3, ZoneId} from './layout-types';
+import {isVisible} from './visibility';
 import {migrateToLayout} from './migrate-config';
 import {WccLayout} from './wcc-layout';
 import './wcc-layout';
@@ -433,13 +434,18 @@ export class WallClockCard extends LitElement {
         }
     }
 
-    /** Without a weather widget, background image selection must not wait for weather data. */
-    private publishWeatherFallbackIfNeeded(): void {
+    private weatherVisible = false;
+
+    /** Without a visible weather widget, image selection must not wait for weather data. */
+    private publishWeatherFallbackIfNeeded(onStateChange = false): void {
         const zones = this.configV3.layout.zones;
         const hasWeather = Object.values(zones).some(
-            zone => zone?.widgets?.some(widget => widget.type === 'weather')
+            zone => zone?.widgets?.some(widget => widget.type === 'weather'
+                && isVisible(widget, id => this.hass?.states?.[id]?.state))
         );
-        if (!hasWeather) {
+        const previouslyVisible = this.weatherVisible;
+        this.weatherVisible = hasWeather;
+        if (!hasWeather && (!onStateChange || previouslyVisible)) {
             Messenger.getInstance().publish(new WeatherMessage(Weather.All));
         }
     }
@@ -1133,6 +1139,7 @@ export class WallClockCard extends LitElement {
             // Re-sync appearance too: timeZone falls back to hass.config.time_zone
             this.syncFontColorController();
             this.syncLayoutElement();
+            this.publishWeatherFallbackIfNeeded(true);
         }
 
         if (changedProperties.has('config') && this.config) {

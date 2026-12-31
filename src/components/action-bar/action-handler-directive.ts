@@ -1,5 +1,6 @@
 import { noChange, ElementPart } from 'lit';
-import { Directive, directive, DirectiveParameters, PartInfo, PartType } from 'lit/directive.js';
+import { directive, DirectiveParameters, PartInfo, PartType } from 'lit/directive.js';
+import { AsyncDirective } from 'lit/async-directive.js';
 import { fireEvent } from 'custom-card-helpers';
 
 /**
@@ -25,7 +26,13 @@ interface ActionHandlerElement extends HTMLElement {
     _actionHandlerAttached?: boolean;
 }
 
-class ActionHandlerDirective extends Directive {
+class ActionHandlerDirective extends AsyncDirective {
+    private cancelGesture?: () => void;
+
+    protected disconnected(): void {
+        this.cancelGesture?.();
+    }
+
     constructor(partInfo: PartInfo) {
         super(partInfo);
         if (partInfo.type !== PartType.ELEMENT) {
@@ -55,7 +62,8 @@ class ActionHandlerDirective extends Directive {
         let doubleClickTimeout: number | undefined;
 
         const fire = (action: ActionGesture) => {
-            fireEvent(element, 'action', { action } as any);
+            // A visibility change can remove a button during a hold or delayed tap.
+            if (element.isConnected) fireEvent(element, 'action', { action } as any);
         };
 
         const cancelHold = () => {
@@ -63,6 +71,13 @@ class ActionHandlerDirective extends Directive {
                 window.clearTimeout(holdTimeout);
                 holdTimeout = undefined;
             }
+        };
+
+        this.cancelGesture = () => {
+            cancelHold();
+            window.clearTimeout(doubleClickTimeout);
+            doubleClickTimeout = undefined;
+            held = false;
         };
 
         element.addEventListener('pointerdown', () => {

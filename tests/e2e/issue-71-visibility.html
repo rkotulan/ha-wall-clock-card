@@ -1,0 +1,135 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Issue 71 – conditional widget, sensor and action visibility</title>
+<style>wall-clock-card {display:block;width:900px;height:500px}</style>
+<pre id="e2e-result" data-status="running">Running</pre>
+<script type="module">
+import '../../dist/wall-clock-card.js';
+const output = document.querySelector('#e2e-result');
+const assert = (ok, message) => {if (!ok) throw Error(message);};
+const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+function deep(root, selector) {
+    return [...root.querySelectorAll('*')].flatMap(el => [
+        ...(el.matches(selector) ? [el] : []), ...(el.shadowRoot ? deep(el.shadowRoot, selector) : []),
+    ]);
+}
+const card = document.createElement('wall-clock-card');
+const inspector = document.createElement('wcc-layout-inspector');
+const find = selector => deep(card.shadowRoot, selector);
+const edit = selector => deep(inspector.shadowRoot, selector);
+const calls = [];
+const sensor = (entity, label) => ({entity, label, icon:'mdi:alarm',
+    visibility:[{condition:'state', entity, state:'on'}]});
+const first = sensor('binary_sensor.a', 'A'), second = sensor('binary_sensor.b', 'B');
+const button = (item) => ({actionId:'switch-toggle', entity_id:'switch.test', title:item.label,
+    icon:item.icon, visibility:item.visibility});
+const widgets = [
+    {type:'sensors', id:'s', orientation:'vertical', sensors:[first, second]},
+    {type:'action-bar', id:'a', actions:[button(first), button(second)]},
+    {type:'clock', id:'clock', visibility:[{condition:'numeric_state', entity:'sensor.temp', above:20}]},
+];
+const config = {type:'custom:wall-clock-card', background:{source:'none'}, layout:{zones:{
+    'top-left':{widgets}, center:{mode:'exclusive', widgets:[
+        {type:'date', id:'date', priority:5, visibility:first.visibility}, {type:'clock', id:'fallback'},
+    ]},
+}}};
+async function tick(a, b, temp) {
+    const states = {};
+    for (const [entity_id, state] of [[first.entity,a],[second.entity,b],['sensor.temp',temp],['switch.test','on']]) {
+        if (state !== undefined) states[entity_id] = {entity_id,state,attributes:{}};
+    }
+    inspector.hass = card.hass = {config:{time_zone:'UTC'}, language:'en', locale:{language:'en'}, states,
+        themes:{themes:{}}, localize:key=>key, callService:(...args)=>calls.push(args)};
+    await frame();
+}
+function sync() {
+    card.setConfig(structuredClone(config));
+    inspector.config = structuredClone(config);
+    inspector.layout = inspector.config.layout;
+}
+inspector.addEventListener('wcc-widget-config-changed', event => {
+    widgets[event.detail.index] = JSON.parse(JSON.stringify(event.detail.widget));
+    sync();
+});
+async function select(index) {
+    inspector.selectedWidget = {zone:'top-left', index, widgetId:widgets[index].id};
+    await frame();
+}
+const editor = () => edit('wcc-visibility-editor')[0].shadowRoot;
+async function change(name, value, index=0) {
+    const row = [...editor().querySelectorAll('ha-row-selector')].filter(el=>el.propertyName===name)[index];
+    row.shadowRoot.querySelector('ha-selector').dispatchEvent(new CustomEvent('value-changed', {
+        detail:{value}, bubbles:true, composed:true,
+    }));
+    await frame();
+}
+try {
+    await tick(undefined,'off','20'); sync(); document.body.append(card,inspector); await frame();
+    assert(find('wcc-zone').length===1 && find('.active wcc-clock-widget').length===1,'Empty zone collapses');
+    await tick('off','on','21');
+    const original = find('.action-button')[0];
+    const sensorWidget = find('wcc-sensors-widget')[0];
+    assert(original?.ariaLabel==='B' && find('.sensor-label')[0].textContent.trim()==='B','B first');
+    assert(find('wcc-clock-widget').length===2,'Above threshold');
+    await tick('on','on','20');
+    assert(find('.sensor-label').map(el=>el.textContent.trim()).join('')==='AB','Sensor order');
+    assert(find('.action-button')[1]===original,'Button identity after preceding insertion');
+    assert(find('.active wcc-date-widget').length===1,'Exclusive priority');
+    await tick('on','off','0');
+    assert(find('.action-button').length===1 && find('.sensor-item').length===1,'Reflow');
+    original.click();
+    assert(!calls.length,'Removed button cannot fire');
+    find('.action-button')[0].click();
+    assert(calls.length===1 && calls[0][2].entity_id==='switch.test','Visible button still works');
+    await tick('off','off','19');
+    assert(find('wcc-zone').length===1 && find('.active wcc-clock-widget').length===1,'Exclusive fallback');
+    await tick('off','on','19');
+    assert(find('wcc-sensors-widget')[0]===sensorWidget && find('.sensor-label')[0].textContent.trim()==='B',
+        'Detached sensor widget is reused with current data');
+    await tick('off','off','19');
+    await select(2);
+    edit('[role=tab]')[2].click(); await frame();
+    const bound = editor().querySelector('input[name=above]');
+    bound.value='-2.5'; bound.dispatchEvent(new Event('input')); await frame();
+    assert(widgets[2].visibility[0].above===-2.5 && find('wcc-clock-widget').length===2,'Numeric bound saved');
+    await change('condition','or');
+    assert(widgets[2].visibility[0].above===-2.5,'Incomplete group not saved');
+    editor().querySelector('.discard').click(); await frame();
+    assert(editor().querySelector('input[name=above]').value==='-2.5','Discard restores previous rule');
+    await change('condition','or');
+    editor().querySelector('.rule .add').click(); await frame();
+    await change('entity',first.entity);
+    await change('state','off');
+    assert(widgets[2].visibility[0].conditions[0].state==='off','Nested rule persisted');
+    assert(editor().querySelector('[role=status]').textContent.trim()==='Conditions met','Live preview');
+    editor().querySelector('.remove').click(); await frame();
+    assert(!('visibility' in widgets[2]),'Last condition removed');
+    for (const [index,toggle,key] of [[0,'.sensor-toggle','sensors'],[1,'.action-toggle','actions']]) {
+        await select(index);
+        edit(toggle)[0].click(); await frame();
+        await change('condition','state_not');
+        assert(widgets[index][key][0].visibility[0].state_not==='on',key+' state_not persisted');
+        assert(widgets[index][key][1].visibility[0].state==='on',key+' sibling preserved');
+        assert(find(index ? '.action-button' : '.sensor-item').length===1,key+' live update');
+        editor().querySelector('.remove').click(); await frame();
+        assert(!('visibility' in widgets[index][key][0]),key+' clear');
+        editor().querySelector('.add').click(); await frame();
+        assert(!widgets[index][key][0].visibility,'Incomplete rule not saved');
+        await change('state','on');
+        assert(widgets[index][key][0].visibility[0].entity===(index?'switch.test':first.entity),key+' entity default');
+    }
+    inspector.hass={...inspector.hass,locale:{language:'cs'}};
+    await frame();
+    assert(editor().querySelector('strong').textContent.trim()==='Viditelnost','Czech editor');
+    config.layout.format='vertical-2-1';
+    widgets[0].orientation='horizontal';
+    sync();
+    await tick('on','on','19');
+    assert(find('.sensor-container.horizontal .sensor-item').length===2,'Horizontal split list');
+    await tick('off','on','19');
+    assert(find('.sensor-container.horizontal .sensor-item').length===1,'Horizontal split reflow');
+    output.dataset.status='passed';
+    output.textContent='PASS: runtime filtering, reflow, exclusive selection, actions, editor save and clear';
+} catch (error) {output.textContent=error.stack; output.dataset.status='failed';}
+card.remove(); inspector.remove();
+</script>

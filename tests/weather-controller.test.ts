@@ -85,6 +85,29 @@ describe('weather polling lifecycle', () => {
         expect(jest.getTimerCount()).toBe(1);
     });
 
+    it('reuses a recent forecast when visibility changes and releases late subscriptions', async () => {
+        const unsubscribe = jest.fn();
+        let finish!: (stop: () => void) => void;
+        let started!: () => void;
+        const ready = new Promise<void>(resolve => { started = resolve; });
+        const subscribeMessage = jest.fn().mockImplementationOnce(() => {
+            started();
+            return new Promise(resolve => { finish = resolve; });
+        }).mockResolvedValue(unsubscribe);
+        const pending = controller.updateConfigAsync(config, {...hass, connection: {subscribeMessage}} as unknown as HomeAssistant);
+        await ready;
+        controller.hostDisconnected();
+        finish(unsubscribe);
+        await pending;
+        expect(unsubscribe).toHaveBeenCalledTimes(1);
+        controller.hostConnected();
+        await jest.advanceTimersByTimeAsync(1);
+        expect(subscribeMessage).toHaveBeenCalledTimes(2);
+        expect(callWS).toHaveBeenCalledTimes(1);
+        controller.hostDisconnected();
+        expect(unsubscribe).toHaveBeenCalledTimes(2);
+    });
+
     it('cleans up on disconnect and resumes on reconnect', async () => {
         await controller.updateConfigAsync(config, hass);
         controller.hostDisconnected();

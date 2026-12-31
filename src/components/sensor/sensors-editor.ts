@@ -5,6 +5,7 @@ import {getEditorSessionState, setEditorSessionState} from '../../editors/editor
 import {moveListItem, movedListIndex, SortableListController} from '../../editors/sortable-list';
 import { SensorColorOperator, SensorColorRule, SensorConfig } from '../../core/types';
 import { LabelPosition } from '../ha-selector/types';
+import '../../editors/visibility-editor';
 
 const EXPANSION_STATE_KEY = 'sensors.expansion';
 
@@ -601,6 +602,16 @@ export class SensorsEditor extends BaseEditorSection {
                                 </div>
                             `)}
                         </div>
+                        <wcc-visibility-editor .hass=${this.hass} .rules=${sensor.visibility}
+                            .contextKey=${this.visibilityContext}
+                            .defaultEntity=${sensor.entity}
+                            @visibility-changed=${(ev: CustomEvent) => {
+                                const next = {...sensor};
+                                if (ev.detail.value) next.visibility = ev.detail.value;
+                                else delete next.visibility;
+                                this._commitSensors(this._sensors.map((s, i) => i === index ? next : s));
+                            }}>
+                        </wcc-visibility-editor>
                         </div>` : ''}
                     </div>
                 `;})}

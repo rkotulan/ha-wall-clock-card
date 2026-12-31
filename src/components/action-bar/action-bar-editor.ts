@@ -7,6 +7,7 @@ import { PluginRegistry } from './plugin-registry';
 import { LabelPosition } from '../ha-selector/types';
 import type {ActionStateRule} from './types';
 import {changeActionTypeAppearance} from './action-type-appearance';
+import '../../editors/visibility-editor';
 
 const EXPANSION_STATE_KEY = 'actions.expansion';
 
@@ -434,7 +435,9 @@ export class ActionBarEditor extends BaseEditorSection {
                         nextPlugin && this.t(`editor.actions.types.${value.replace(/-/g, '_')}`, nextPlugin.name),
                     );
                 }
-                return {...action, [property]: value};
+                const next = {...action, [property]: value};
+                if (value === undefined) delete next[property];
+                return next;
             }
             return action;
         });
@@ -854,6 +857,12 @@ export class ActionBarEditor extends BaseEditorSection {
                         <!-- Editor components are now dynamically created by the factory pattern -->
                         ${this._createEditorTagComponent(action, index)}
                         ${this._renderAppearance(action, index)}
+                        <wcc-visibility-editor .hass=${this.hass} .rules=${action.visibility}
+                            .contextKey=${this.visibilityContext}
+                            .defaultEntity=${action.stateEntity || action.entity ||
+                                (typeof action.entity_id === 'string' ? action.entity_id : undefined)}
+                            @visibility-changed=${(ev: CustomEvent) => this._actionChanged(index, 'visibility', ev.detail.value)}>
+                        </wcc-visibility-editor>
                         </div>` : ''}
                         </div>
                     `;})}

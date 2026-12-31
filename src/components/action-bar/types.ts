@@ -1,5 +1,5 @@
 import {HomeAssistant, ActionConfig, CallServiceActionConfig, handleAction} from 'custom-card-helpers';
-import type {WidgetOrientation} from '../../core/layout-types';
+import type {WidgetCondition, WidgetOrientation} from '../../core/layout-types';
 
 /** Modern HA service action, missing from custom-card-helpers' action types. */
 export interface PerformActionConfig extends Omit<CallServiceActionConfig, 'action' | 'service' | 'service_data'> {
@@ -52,6 +52,7 @@ export interface ActionStateRule {
 
 /** Configuration for a module-provided action. */
 export interface ModuleActionConfig extends BaseActionConfig {
+    visibility?: WidgetCondition[];
     // actionId is inherited from BaseActionConfig
     /**
      * Whether the action is in an active state

@@ -48,12 +48,15 @@ export type WidgetOrientation = 'auto' | 'horizontal' | 'vertical';
 /** Horizontal placement of a widget's own content. */
 export type WidgetAlignment = 'auto' | 'left' | 'center' | 'right';
 
-/**
- * Reserved for HA-style visibility conditions (state / time / user / ...).
- * The key is accepted in configs but NOT evaluated yet; evaluation lands after 3.0.0-beta.
- */
+/** Home Assistant-style condition, also used on individual sensors and actions. */
 export interface WidgetCondition {
-    condition: string;
+    condition?: string;
+    entity?: string;
+    state?: string | number | (string | number)[];
+    state_not?: string | number | (string | number)[];
+    above?: number | string;
+    below?: number | string;
+    conditions?: WidgetCondition[];
     [key: string]: unknown;
 }
 
@@ -88,7 +91,7 @@ export interface WidgetConfig {
     /** Only meaningful in mode: 'exclusive' zones. */
     priority?: number;
     style?: WidgetStyle;
-    /** Reserved — not evaluated yet. */
+    /** All conditions must match. An omitted or empty list is unconditional. */
     visibility?: WidgetCondition[];
     [key: string]: unknown;
 }
