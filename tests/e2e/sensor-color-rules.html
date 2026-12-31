@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sensor color rules in the inspector</title>
+<style>sensors-editor {display:block; font:14px Arial}</style>
+<pre id="e2e-result" data-status="running">Running</pre>
+<script type="module">
+import '../../dist/wall-clock-card.js';
+
+// Dispatch the real color selector as Home Assistant would.
+customElements.define('ha-selector', class extends HTMLElement {
+    connectedCallback() {
+        if (!('color_hex' in this.selector)) return;
+        const color = document.createElement('ha-selector-color_hex');
+        color.value = this.value;
+        this.append(color);
+    }
+});
+const output = document.querySelector('#e2e-result');
+const editor = document.createElement('sensors-editor');
+const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+const assert = (ok, message) => { if (!ok) throw Error(message); };
+try {
+    editor.hass = {language:'en', locale:{language:'en'}, states:{}, localize:key=>key};
+    editor.config = {sensors:[{entity:'sensor.temperature'}]};
+    document.body.append(editor);
+    await frame();
+    const root = editor.shadowRoot;
+    root.querySelector('.sensor-toggle').click();
+    await frame();
+    root.querySelector('.add-color-rule').click();
+    await frame();
+    const rule = root.querySelector('.color-rule');
+    const [condition, value, color, actions] = rule.children;
+    const hex = color.shadowRoot.querySelector('ha-selector-color_hex').shadowRoot.querySelector('input[type=text]');
+    for (const width of [353, 280, 390, 480, 800]) {
+        editor.style.width = width + 'px';
+        await frame();
+        const bounds = rule.getBoundingClientRect();
+        assert(rule.scrollWidth <= rule.clientWidth, width + 'px: rule overflows the panel');
+        assert(condition.clientWidth >= 200, width + 'px: condition too narrow');
+        assert(hex.value === '#ffffff' && hex.clientWidth >= 120, width + 'px: clipped hex value');
+        for (const control of [value, hex, ...actions.children]) {
+            const rect = control.getBoundingClientRect();
+            assert(rect.width > 0 && rect.left >= bounds.left && rect.right <= bounds.right,
+                width + 'px: control outside rule');
+        }
+    }
+    actions.querySelector('.remove').click();
+    await frame();
+    assert(!root.querySelector('.color-rule') && root.querySelector('wcc-visibility-editor'),
+        'Removing a color rule preserves the visibility editor');
+    output.dataset.status = 'passed';
+    output.textContent = 'PASS: sensor color rule controls fit narrow and wide inspector panels';
+} catch (error) {output.textContent = error.stack; output.dataset.status = 'failed';}
+</script>

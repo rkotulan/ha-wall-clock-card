@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.19.2
+
+- Fix clipped sensor color rules in narrow Designer panels. The condition, value, full hex color and buttons for reordering or deleting rules now fit the available panel width, even on a wide desktop.
+
 ## 3.19.1
 
 - Add Ukrainian (`uk` and `uk-UA`) to the language picker, Designer, visibility editor and widget translations. Thanks to @TetianaKolpakova for [PR #68](https://github.com/rkotulan/ha-wall-clock-card/pull/68).

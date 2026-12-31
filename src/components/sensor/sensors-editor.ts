@@ -302,6 +302,7 @@ export class SensorsEditor extends BaseEditorSection {
             }
 
             .color-rules {
+                container-type: inline-size;
                 margin-top: 10px;
                 padding-top: 10px;
                 border-top: 1px solid var(--divider-color, rgba(255, 255, 255, 0.12));
@@ -315,6 +316,7 @@ export class SensorsEditor extends BaseEditorSection {
 
             .color-rules-header {
                 justify-content: space-between;
+                flex-wrap: wrap;
                 gap: 8px;
                 margin-bottom: 8px;
             }
@@ -329,9 +331,9 @@ export class SensorsEditor extends BaseEditorSection {
 
             .color-rule {
                 display: grid;
-                grid-template-columns: minmax(120px, 1fr) minmax(90px, 0.8fr) minmax(120px, 1fr) auto;
+                grid-template-columns: minmax(0, 1fr);
                 gap: 8px;
-                align-items: end;
+                align-items: start;
                 margin-top: 8px;
                 padding: 8px;
                 border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.12));
@@ -340,6 +342,7 @@ export class SensorsEditor extends BaseEditorSection {
 
             .color-rule-actions {
                 align-self: center;
+                justify-content: flex-end;
             }
 
             .color-rule-button {
@@ -394,14 +397,16 @@ export class SensorsEditor extends BaseEditorSection {
                 --mdc-icon-size: 17px;
             }
 
-            @media (max-width: 600px) {
+            /* The designer sidebar stays narrow even on a desktop. */
+            @container (min-width: 380px) {
                 .color-rule {
-                    grid-template-columns: 1fr 1fr;
+                    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
                 }
+            }
 
-                .color-rule-actions {
-                    grid-column: 1 / -1;
-                    justify-content: flex-end;
+            @container (min-width: 680px) {
+                .color-rule {
+                    grid-template-columns: minmax(240px, 1.3fr) minmax(110px, 0.7fr) minmax(190px, 1fr) auto;
                 }
             }
 
