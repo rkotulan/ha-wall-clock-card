@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.20.0
 
 - Hide individual sensor values, display icons with optional labels and configure tap actions in the Designer or YAML (#72). Existing sensors still show their values and open More Info by default.
 
