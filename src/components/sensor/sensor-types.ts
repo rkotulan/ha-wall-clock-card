@@ -1,4 +1,5 @@
 import type {WidgetCondition} from '../../core/layout-types';
+import type {HomeAssistantActionConfig} from '../action-bar/types';
 
 export type SensorColorOperator = '<' | '<=' | '>' | '>=' | '=' | '!=';
 
@@ -15,6 +16,10 @@ export interface SensorConfig {
     visibility?: WidgetCondition[];
     /** Custom label; unset falls back to the entity's friendly_name, '' hides the label. */
     label?: string;
+    /** Hide only the formatted value. Raw state still drives colors and visibility. */
+    showValue?: boolean;
+    /** Defaults to opening the entity's More Info dialog. */
+    tap_action?: HomeAssistantActionConfig;
     /** Custom icon; unset follows Home Assistant's entity/device-class icon. */
     icon?: string;
     /** Decimal places override; unset falls back to HA display precision. */

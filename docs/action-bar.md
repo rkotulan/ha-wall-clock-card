@@ -117,6 +117,43 @@ Any plugin action can also carry `tap_action`, `hold_action` or
 `double_tap_action`. When a valid standard action exists for the gesture, Home
 Assistant handles it instead of the plugin handler.
 
+## Conditional indicators
+
+The Action Bar already supports a custom title, an icon, visibility conditions
+and an explicit turn-off action. A title also gives the button its accessible
+name. For an icon with no visible title, or for an indicator alongside sensor
+readings, use [Sensors](sensors.md#sensor-indicators-and-tap-actions).
+
+This example uses two Toggle helpers. The fireplace button disappears after
+the helper turns off. The smoke button opens More Info for the helper.
+
+```yaml
+type: action-bar
+showButtonBackground: false
+actions:
+  - actionId: action-ha
+    entity: input_boolean.fireplace
+    title: Fireplace
+    icon: mdi:fire
+    visibility:
+      - condition: state
+        entity: input_boolean.fireplace
+        state: 'on'
+    tap_action:
+      action: perform-action
+      perform_action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.fireplace
+  - actionId: action-more-info
+    entity_id: input_boolean.smoke
+    title: Main bedroom
+    icon: mdi:smoke-detector
+    visibility:
+      - condition: state
+        entity: input_boolean.smoke
+        state: 'on'
+```
+
 ## Icons and colors by entity state
 
 In the action editor, open **Appearance by entity state**, select **Entity to

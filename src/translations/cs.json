@@ -255,6 +255,7 @@
     "sensors": {
       "empty": "Nejsou nastaveny žádné senzory.", "sensor": "Senzor {number}", "label": "Popisek", "entity": "Entita",
       "icon": "Ikona", "icon_help": "Prázdná hodnota použije ikonu entity z Home Assistantu.",
+      "show_value": "Zobrazit hodnotu", "show_value_help": "Pro zobrazení samotné ikony vypněte tuto volbu a vymažte popisek.",
       "add": "Přidat senzor", "remove": "Odebrat senzor", "expand": "Rozbalit senzor", "collapse": "Sbalit senzor",
       "orientation": "Orientace položek", "orientation_help": "Automaticky použije řádek ve středních zónách a sloupec v bočních zónách.",
       "alignment": "Zarovnání položek", "alignment_help": "Použije zarovnání zóny, nebo jej nastavte jen pro tento widget.",

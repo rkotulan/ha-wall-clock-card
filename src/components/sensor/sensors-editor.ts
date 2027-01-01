@@ -8,6 +8,13 @@ import { LabelPosition } from '../ha-selector/types';
 import '../../editors/visibility-editor';
 
 const EXPANSION_STATE_KEY = 'sensors.expansion';
+// Match the actions supported by custom-card-helpers plus our perform-action adapter.
+const TAP_SELECTOR = {
+    ui_action: {
+        actions: ['more-info', 'toggle', 'navigate', 'url', 'perform-action', 'none'],
+        default_action: 'more-info',
+    },
+};
 
 interface SensorsEditorExpansionState {
     sensorIndex: number | null;
@@ -497,8 +504,10 @@ export class SensorsEditor extends BaseEditorSection {
                                         type: "text"
                                     }
                                 }}
-                                .value=${sensor.label || ''}
+                                .value=${sensor.label ?? this.hass.states[sensor.entity]?.attributes?.friendly_name ?? ''}
                                 .label=${this.t('editor.sensors.label', 'Label')}
+                                .required=${false}
+                                .transformData=${(value: string | undefined) => value ?? ''}
                                 .labelPosition=${LabelPosition.Top}
                                 propertyName="sensors.${index}.label"
                                 @value-changed=${this._handleFormValueChanged}
@@ -509,7 +518,7 @@ export class SensorsEditor extends BaseEditorSection {
                                 .selector=${{
                                     entity: {
                                         filter: {
-                                            domain: ["sensor", "binary_sensor", "input_text", "input_number", "input_datetime", "sun", "weather"]
+                                            domain: ["sensor", "binary_sensor", "switch", "input_boolean", "input_text", "input_number", "input_datetime", "sun", "weather"]
                                         }
                                     }
                                 }}
@@ -528,6 +537,25 @@ export class SensorsEditor extends BaseEditorSection {
                                 .helper=${this.t('editor.sensors.icon_help', 'Empty uses the Home Assistant entity icon')}
                                 .labelPosition=${LabelPosition.Top}
                                 propertyName="sensors.${index}.icon"
+                                @value-changed=${this._handleFormValueChanged}
+                        ></ha-row-selector>
+
+                        <ha-row-selector
+                                .hass=${this.hass}
+                                .selector=${{boolean: {}}}
+                                .value=${sensor.showValue !== false}
+                                .label=${this.t('editor.sensors.show_value', 'Show state value')}
+                                .helper=${this.t('editor.sensors.show_value_help', 'For an icon only, turn this off and clear the label.')}
+                                propertyName="sensors.${index}.showValue"
+                                @value-changed=${this._handleFormValueChanged}
+                        ></ha-row-selector>
+
+                        <ha-row-selector
+                                .hass=${this.hass}
+                                .selector=${TAP_SELECTOR}
+                                .value=${sensor.tap_action ?? {action: 'more-info'}}
+                                .label=${this.t('editor.action_plugin.tap_action', 'Tap action')}
+                                propertyName="sensors.${index}.tap_action"
                                 @value-changed=${this._handleFormValueChanged}
                         ></ha-row-selector>
 

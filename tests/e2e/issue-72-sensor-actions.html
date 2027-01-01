@@ -1,0 +1,119 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Issue 72 – sensor indicators and tap actions</title>
+<style>wall-clock-card {display:block;width:900px;height:400px}</style>
+<pre id="e2e-result" data-status="running">Running</pre>
+<script type="module">
+import '../../dist/wall-clock-card.js';
+const output = document.querySelector('#e2e-result');
+const assert = (ok, message) => {if (!ok) throw Error(message);};
+const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+function deep(root, selector) {
+    return [...root.querySelectorAll('*')].flatMap(el => [
+        ...(el.matches(selector) ? [el] : []), ...(el.shadowRoot ? deep(el.shadowRoot, selector) : []),
+    ]);
+}
+const card = document.createElement('wall-clock-card');
+const inspector = document.createElement('wcc-layout-inspector');
+const find = selector => deep(card.shadowRoot, selector);
+const edit = selector => deep(inspector.shadowRoot, selector);
+const calls = [], opened = [];
+card.addEventListener('hass-more-info', event => opened.push(event.detail.entityId));
+const fire = 'input_boolean.fireplace', alarm = 'input_boolean.smoke';
+const visible = entity => [{condition:'state', entity, state:'on'}];
+const turnOff = {action:'perform-action', perform_action:'input_boolean.turn_off', target:{entity_id:fire}};
+const sensors = [
+    {entity:fire, icon:'mdi:fire', visibility:visible(fire), colorRules:[{operator:'=',value:'on',color:'orange'}]},
+    {entity:alarm, icon:'mdi:smoke-detector', label:'Main bedroom', showValue:false,
+        visibility:visible(alarm), tap_action:{action:'none'}},
+    {entity:'sensor.temp', label:'Temperature', icon:'mdi:thermometer'},
+];
+const widgets = [
+    {id:'indicators', type:'sensors', orientation:'horizontal', sensors},
+    {id:'controls', type:'action-bar', actions:[
+        {actionId:'action-ha', entity:fire, title:'Fireplace', icon:'mdi:fire', visibility:visible(fire), tap_action:turnOff},
+        {actionId:'action-more-info', entity_id:alarm, title:'Main bedroom', icon:'mdi:smoke-detector', visibility:visible(alarm)},
+    ]},
+];
+const config = {type:'custom:wall-clock-card',background:{source:'none'},layout:{zones:{'top-left':{widgets}}}};
+function sync() {
+    card.setConfig(structuredClone(config));
+    inspector.config = structuredClone(config);
+    inspector.layout = inspector.config.layout;
+}
+inspector.addEventListener('wcc-widget-config-changed', event => {
+    widgets[event.detail.index] = structuredClone(event.detail.widget);
+    sync();
+});
+async function tick(state) {
+    const states = {};
+    for (const [entity_id, value, friendly_name] of [[fire,state,'Fireplace'],[alarm,'on','Alarm'],['sensor.temp','21','Room']]) {
+        states[entity_id] = {entity_id,state:value,attributes:{friendly_name}};
+    }
+    inspector.hass = card.hass = {config:{time_zone:'UTC'}, language:'en',locale:{language:'en'},states,
+        themes:{themes:{}}, localize:key=>key, callService:(...args)=>calls.push(args)};
+    await frame();
+}
+const field = key => edit('ha-row-selector').find(row=>row.propertyName==='sensors.0.'+key);
+async function change(key, value) {
+    field(key).shadowRoot.querySelector('ha-selector').dispatchEvent(new CustomEvent('value-changed', {
+        detail:{value}, bubbles:true, composed:true,
+    }));
+    await frame();
+}
+try {
+    await tick('on');
+    sync();
+    inspector.selectedWidget = {zone:'top-left',index:0,widgetId:'indicators'};
+    document.body.append(card,inspector);
+    await frame();
+    const [barFire, barSmoke] = find('.action-button');
+    barFire.click();
+    barSmoke.click();
+    assert(calls[0]?.[1]==='turn_off' && opened[0]===alarm, 'Action Bar handles both examples');
+    calls.length = opened.length = 0;
+    edit('.sensor-toggle')[0].click();
+    await frame();
+    assert(field('label').value==='Fireplace' && field('showValue').value===true, 'Inherited name and state default');
+    const tap = field('tap_action');
+    assert(tap.value.action==='more-info' && tap.selector.ui_action.actions.includes('perform-action')
+        && tap.selector.ui_action.actions.includes('none'), 'Default and custom tap actions');
+    await change('label','');
+    await change('showValue',false);
+    await change('tap_action',turnOff);
+    const saved = widgets[0].sensors[0];
+    assert(saved.label==='' && !saved.showValue && saved.tap_action.target.entity_id===fire, 'Designer saves action and display');
+    const [icon, smoke, normal] = find('.sensor-item');
+    assert(icon.ariaLabel==='Fireplace' && icon.tabIndex===0 && !icon.querySelector('.sensor-copy'), 'Named icon without text');
+    assert(icon.querySelector('ha-icon').icon==='mdi:fire' && icon.style.getPropertyValue('--sensor-color').trim()==='orange',
+        'Icon and conditional color preserved');
+    assert(smoke.textContent.trim()==='Main bedroom' && !smoke.querySelector('.sensor-value'), 'Custom label only');
+    assert(smoke.tabIndex===-1 && !smoke.hasAttribute('role'), 'Passive indicator is not a button');
+    smoke.click();
+    assert(!calls.length && !opened.length, 'Passive tap does nothing');
+    assert(normal.querySelector('.sensor-value').textContent==='21', 'Sibling still shows its value');
+    normal.click();
+    assert(opened.length===1 && opened[0]==='sensor.temp', 'More Info by default');
+    icon.click();
+    for (const key of ['Enter',' ']) icon.dispatchEvent(new KeyboardEvent('keydown',{key}));
+    assert(calls.length===3 && calls.every(([domain,service,data,target])=>
+        domain==='input_boolean' && service==='turn_off' && target.entity_id===fire), 'Tap and keyboard only turn off');
+    await tick('off');
+    assert(!icon.isConnected && find('.sensor-item')[0]===smoke && find('.action-button').length===1, 'Visibility reflow');
+    icon.click();
+    assert(calls.length===3, 'Removed control cannot fire');
+    await tick('on');
+    await change('tap_action',{action:'none'});
+    const passive = find('.sensor-item')[0];
+    assert(passive.getAttribute('role')==='img' && passive.ariaLabel==='Fireplace', 'Accessible passive icon');
+    widgets[0].showIcons = false;
+    widgets[0].orientation = 'vertical';
+    sync();
+    await frame();
+    assert(find('.sensor-item')[0].textContent.trim()==='Fireplace', 'No invisible control when widget icons are off');
+    output.dataset.status='passed';
+    output.textContent='PASS: sensor display, action bar examples, editor, keyboard, service target and visibility';
+} catch (error) {output.textContent=error.stack; output.dataset.status='failed';}
+card.remove();
+inspector.remove();
+</script>

@@ -38,7 +38,7 @@ The widget inspector keeps the editable fields in their natural context:
 | Widget | Content | Appearance | Behavior |
 | --- | --- | --- | --- |
 | Clock and date | Time or date format | Shared typography, size and placement | Zone priority |
-| Sensors | Ordered entities, labels and item icons | Orientation, separators, sizes and spacing | Zone priority |
+| Sensors | Ordered entities, labels, icons, [state values and tap actions](sensors.md#sensor-indicators-and-tap-actions) | Orientation, separators, sizes and spacing | Zone priority |
 | Weather | Provider, location/entity and displayed forecast | Icon set, orientation and sizing | Availability and refresh |
 | Calendar | Sources, event range and event details | Event background, typography and layout | Filtering, empty visibility and refresh |
 | Transportation | Provider and stops/profiles | Inline/modal presentation and departure count | Auto-hide and refresh |

@@ -6,10 +6,11 @@ import type {SensorColorOperator, SensorConfig} from './sensor-types';
 export type {SensorColorOperator, SensorColorRule, SensorConfig} from './sensor-types';
 
 export interface SensorValue {
+    config: SensorConfig;
     entity: string;
     label?: string;
     icon?: string;
-    value: string;
+    value?: string;
     color?: string;
 }
 
@@ -89,10 +90,11 @@ export class SensorController extends BaseController {
 
         if (!entityId || !entityState) {
             return {
+                config: sensorConfig,
                 entity: entityId,
                 label: sensorConfig.label,
                 icon: sensorConfig.icon,
-                value: 'unavailable',
+                value: sensorConfig.showValue === false ? undefined : 'unavailable',
                 color: this.defaultColor(sensorConfig),
             };
         }
@@ -102,12 +104,13 @@ export class SensorController extends BaseController {
             : {...entityState, entity_id: entityId};
 
         return {
+            config: sensorConfig,
             entity: entityId,
             // Explicit label wins; unset falls back to the entity's friendly
             // name; an empty string deliberately hides the label.
             label: sensorConfig.label ?? entityState.attributes?.friendly_name,
-            icon: sensorConfig.icon ?? stateIcon(iconState),
-            value: this.formatState(sensorConfig, entityState),
+            icon: sensorConfig.icon || stateIcon(iconState),
+            value: sensorConfig.showValue === false ? undefined : this.formatState(sensorConfig, entityState),
             color: this.resolveColor(sensorConfig, entityState.state),
         };
     }

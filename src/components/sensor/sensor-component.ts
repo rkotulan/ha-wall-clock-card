@@ -1,8 +1,10 @@
-import { LitElement, html, css, PropertyValues } from 'lit';
+import { LitElement, html, css, nothing, PropertyValues } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
 import { customElement, property } from 'lit/decorators.js';
-import { HomeAssistant, fireEvent } from 'custom-card-helpers';
+import { HomeAssistant, handleAction } from 'custom-card-helpers';
+import { normalizeActionConfig } from '../action-bar/types';
 import { createLogger, getSizeValue } from '../../utils';
-import { SensorController } from './sensor-controller';
+import { SensorController, SensorValue } from './sensor-controller';
 import type {SensorConfig} from './sensor-types';
 import { Size } from '../../core/types';
 import type {ResolvedWidgetAlignment, ResolvedWidgetOrientation} from '../../widgets/widget-layout';
@@ -78,8 +80,11 @@ export class SensorComponent extends LitElement {
             flex: 0 0 auto;
             min-width: 0;
             max-width: 100%;
-            cursor: pointer;
             color: var(--sensor-color, inherit);
+        }
+
+        .sensor-item[role="button"] {
+            cursor: pointer;
         }
 
         .sensor-container.horizontal {
@@ -131,7 +136,7 @@ export class SensorComponent extends LitElement {
             max-width: none;
         }
 
-        .sensor-container.horizontal.show-icons .sensor-content {
+        .sensor-container.horizontal.show-icons .sensor-content.with-copy {
             grid-template-columns:
                 var(--sensor-icon-size, clamp(1.8rem, 6cqw, 2.25rem))
                 max-content;
@@ -280,11 +285,12 @@ export class SensorComponent extends LitElement {
         }
     }
 
-    private _openMoreInfo(entityId: string): void {
-        if (!entityId) {
-            return;
-        }
-        fireEvent(this, 'hass-more-info', { entityId } as any);
+    private _tap(sensor: SensorConfig): void {
+        if (!this.isConnected || !this.hass || !sensor.entity || !this.sensors?.includes(sensor)) return;
+        const action = normalizeActionConfig(sensor.tap_action);
+        if (action?.action === 'none') return;
+        if (action?.action === 'toggle' && !this.hass.states[sensor.entity]) return;
+        handleAction(this, this.hass, {entity: sensor.entity, tap_action: action}, 'tap');
     }
 
     render() {
@@ -313,41 +319,49 @@ export class SensorComponent extends LitElement {
                         --sensor-icon-size: ${iconSize};
                         --sensor-separator-color: ${separatorColor};
                         --sensor-separator-opacity: ${separatorOpacity};">
-                ${sensorValues.map(sensor => html`
-                    <div class="sensor-item"
-                         style=${sensor.color ? `--sensor-color: ${sensor.color};` : ''}
-                         role="button"
-                         tabindex="0"
-                         @click=${() => this._openMoreInfo(sensor.entity)}
-                         @keydown=${(ev: KeyboardEvent) => {
-                             if (ev.key === 'Enter' || ev.key === ' ') {
-                                 ev.preventDefault();
-                                 this._openMoreInfo(sensor.entity);
-                             }
-                         }}>
-                        <div class="sensor-content">
-                            ${this.showIcons ? html`
-                                <span class="sensor-icon-slot" aria-hidden="true">
-                                    ${sensor.icon
-                                        ? html`<ha-icon class="sensor-icon" .icon=${sensor.icon}></ha-icon>`
-                                        : ''}
-                                </span>
-                            ` : ''}
-                            <div class="sensor-copy">
-                                ${sensor.label ?
-                                    html`
-                                        <div class="sensor-label" style="font-size: ${labelSize};">
-                                            ${sensor.label}
-                                        </div>` :
-                                    ''
-                                }
-                                <div class="sensor-value" style="font-size: ${valueSize};">
-                                    ${sensor.value}
-                                </div>
-                            </div>
+                ${repeat(sensorValues, sensor => sensor.config, sensor => this.renderSensor(sensor, labelSize, valueSize))}
+            </div>
+        `;
+    }
+
+    private renderSensor(sensor: SensorValue, labelSize: string, valueSize: string) {
+        const interactive = sensor.config.tap_action?.action !== 'none';
+        const iconOnly = sensor.value === undefined && !sensor.label;
+        const name = this.hass?.states[sensor.entity]?.attributes?.friendly_name || sensor.entity;
+        const label = iconOnly && !(this.showIcons && sensor.icon) ? name : sensor.label;
+        const hasCopy = !!label || sensor.value !== undefined;
+        return html`
+            <div class="sensor-item"
+                 style=${sensor.color ? `--sensor-color: ${sensor.color};` : ''}
+                 role=${interactive ? 'button' : hasCopy ? nothing : 'img'}
+                 aria-label=${hasCopy ? nothing : name}
+                 tabindex=${interactive ? '0' : nothing}
+                 @click=${interactive ? () => this._tap(sensor.config) : nothing}
+                 @keydown=${interactive ? (ev: KeyboardEvent) => {
+                     if (ev.key === 'Enter' || ev.key === ' ') {
+                         ev.preventDefault();
+                         if (!ev.repeat) this._tap(sensor.config);
+                     }
+                 } : nothing}>
+                <div class="sensor-content ${hasCopy ? 'with-copy' : ''}">
+                    ${this.showIcons ? html`
+                        <span class="sensor-icon-slot" aria-hidden="true">
+                            ${sensor.icon
+                                ? html`<ha-icon class="sensor-icon" .icon=${sensor.icon}></ha-icon>`
+                                : ''}
+                        </span>
+                    ` : ''}
+                    ${hasCopy ? html`
+                        <div class="sensor-copy">
+                            ${label ? html`
+                                <div class="sensor-label" style="font-size: ${labelSize};">${label}</div>
+                            ` : nothing}
+                            ${sensor.value !== undefined ? html`
+                                <div class="sensor-value" style="font-size: ${valueSize};">${sensor.value}</div>
+                            ` : nothing}
                         </div>
-                    </div>
-                `)}
+                    ` : nothing}
+                </div>
             </div>
         `;
     }

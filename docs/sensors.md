@@ -94,3 +94,56 @@ Legacy root-level `sensors` configuration remains supported through 2.x migratio
 new YAML should use the widget form above. The older single-value `sensorEntity` /
 `sensorLabel` form is not part of the 3.0 schema; convert it to a one-entry `sensors`
 array before upgrading.
+
+## Sensor indicators and tap actions
+
+In **Designer → Sensors → Content**, expand one sensor. Turn off **Show state
+value** to keep just its icon and label. Clear **Label** for an icon alone.
+Choose **Tap action** to change what happens when you click the item or press
+Enter or Space. **Visibility** and conditional colors still use the raw state.
+
+| Per-sensor key | Default | Effect |
+|---|---|---|
+| `showValue` | `true` | Set to `false` to hide the formatted value and unit. |
+| `label` | Entity friendly name | Set a custom label or use `''` to hide it. |
+| `tap_action` | `{action: more-info}` | A Home Assistant action. Use `{action: none}` for a passive indicator. |
+
+Icon-only items use the friendly name or entity ID as their accessible name.
+If the widget hides all icons or the icon is missing, the name appears as text
+so the item stays visible.
+
+To try both examples without controlling a device, create two Toggle helpers
+with the entity IDs below. Turn them on in Home Assistant. The flame can only
+turn its helper off and disappears once the state changes. The smoke indicator
+shows its location and ignores taps.
+
+```yaml
+type: sensors
+showIcons: true
+sensors:
+  - entity: input_boolean.fireplace
+    icon: mdi:fire
+    label: ''
+    showValue: false
+    visibility:
+      - condition: state
+        entity: input_boolean.fireplace
+        state: 'on'
+    tap_action:
+      action: perform-action
+      perform_action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.fireplace
+  - entity: input_boolean.smoke
+    icon: mdi:smoke-detector
+    label: Main bedroom
+    showValue: false
+    visibility:
+      - condition: state
+        entity: input_boolean.smoke
+        state: 'on'
+    tap_action:
+      action: none
+```
+
+For a separate group of labeled buttons, see the [Action Bar example](action-bar.md#conditional-indicators).

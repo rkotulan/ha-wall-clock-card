@@ -15,6 +15,28 @@ describe('SensorController', () => {
         controller = new SensorController(mockHost as any);
     });
 
+    it('can hide the formatted value without losing the raw state color or label', () => {
+        const formatEntityState = jest.fn(() => 'On');
+        const entity = 'binary_sensor.smoke';
+        controller.updateConfig({sensors: [
+            {entity, label: 'Bedroom', showValue: false, icon: 'mdi:smoke-detector',
+                colorRules: [{operator: '=', value: 'on', color: 'red'}]},
+            {entity, label: ''},
+        ]});
+        controller.updateHass({formatEntityState, states: {
+            [entity]: {entity_id: entity, state: 'on', attributes: {}},
+        }} as unknown as HomeAssistant);
+        expect(controller.sensorValues[0]).toMatchObject({
+            label: 'Bedroom', value: undefined, color: 'red', icon: 'mdi:smoke-detector',
+        });
+        expect(controller.sensorValues[1]).toMatchObject({label: '', value: 'On'});
+        expect(formatEntityState).toHaveBeenCalledTimes(1);
+
+        controller.updateHass({states: {}} as HomeAssistant);
+        expect(controller.sensorValues[0].value).toBeUndefined();
+        expect(controller.sensorValues[1].value).toBe('unavailable');
+    });
+
     it('should format sensor value with default precision', () => {
         const hass = {
             states: {

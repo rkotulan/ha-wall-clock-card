@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Hide individual sensor values, display icons with optional labels and configure tap actions in the Designer or YAML (#72). Existing sensors still show their values and open More Info by default.
+
 ## 3.19.2
 
 - Fix clipped sensor color rules in narrow Designer panels. The condition, value, full hex color and buttons for reordering or deleting rules now fit the available panel width, even on a wide desktop.

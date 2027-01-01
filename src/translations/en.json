@@ -318,6 +318,7 @@
       "alignment": "Item alignment", "alignment_help": "Use the zone alignment or override it for this widget.",
       "item_gap": "Sensor item gap", "item_gap_help": "CSS length between sensors (default: 16px)",
       "show_icons": "Show sensor icons", "show_icons_help": "Show or hide the icon next to each sensor.",
+      "show_value": "Show state value", "show_value_help": "For an icon only, turn this off and clear the label.",
       "icon_size": "Sensor icon size", "icon_size_help": "CSS length (default is responsive, maximum 36px).",
       "show_separator": "Show sensor separator", "show_separator_help": "Show or hide the line between sensors in horizontal mode.",
       "separator_color": "Separator color", "separator_color_help": "Empty uses the widget text color.",
